@@ -20,7 +20,7 @@
   --acc:#378ef0;
   --acc2:#5aa4f7;
   --tc:#2fe6b8;
-  --brand:#ff8a4c;
+  --brand:#ffbe26;
   --danger:#e34850;
   color-scheme:dark;
 }
@@ -41,11 +41,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-l
 
 /* ---------- Menü çubuğu ---------- */
 #menubar{display:flex;align-items:center;gap:2px;padding:0 8px;background:#1b1b1b;border-bottom:1px solid var(--bd)}
-#mark .m-fr{stroke:#ece7df;stroke-width:7}
-#mark .m-dot{fill:var(--brand);stroke:none}
-#mark .m-ck{stroke:#2a1408;stroke-width:4.6}
 .logo{display:flex;align-items:center;gap:7px;margin:0 10px 0 2px;color:#eee;font-size:13.5px;letter-spacing:.1px;white-space:nowrap}
-.logo .mark{width:19px;height:19px;flex:none}
+.logo .mark{width:22px;height:22px;flex:none}
 .lang{display:flex;align-items:center;gap:4px;margin-left:12px;color:var(--ink2);flex:none}
 .lang svg{width:15px;height:15px}
 .lang select{background:#1b1b1b;border-color:transparent;height:22px;padding:0 2px;cursor:pointer}
@@ -177,7 +174,7 @@ body.nodock #dock{display:none}
 /* Karşılama */
 #welcome{position:absolute;inset:0;display:grid;place-items:center;padding:24px;overflow:auto}
 .wcard{width:min(560px,100%);text-align:center}
-.wlogo{width:72px;height:72px;margin:0 auto 12px;display:block}
+.wlogo{width:132px;height:132px;margin:0 auto 14px;display:block}
 .wcard h1{font-size:34px;line-height:1.05;margin:0 0 8px;color:#fff;font-weight:700}
 .wcard p{color:var(--ink2);font-size:15px;margin:0 0 22px}
 .resume{display:flex;align-items:center;gap:8px;text-align:left;background:#262626;border:1px solid #444;border-left:3px solid var(--brand);border-radius:6px;padding:10px 12px;margin-bottom:14px}

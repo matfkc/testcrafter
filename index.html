@@ -12,17 +12,16 @@
 <meta property="og:title" content="TestCrafter">
 <meta property="og:description" content="PDF'ten soru kırpma ve test oluşturma aracı. Tamamen tarayıcıda çalışır.">
 <meta property="og:type" content="website">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=1.1.1">
+<meta property="og:image" content="https://matfkc.github.io/testcrafter/img/logo.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" href="favicon.svg?v=1.2.0" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css?v=1.2.0">
 </head>
 <body>
 <noscript><div style="padding:40px;text-align:center;color:#ddd">TestCrafter'ı kullanmak için JavaScript'i etkinleştirin.</div></noscript>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64">
-  <path class="m-fr" d="M8 39V17a9 9 0 0 1 9-9h22M56 25v22a9 9 0 0 1-9 9H25"/><circle class="m-dot" cx="32" cy="32" r="14.5"/><path class="m-ck" d="m25.5 32.5 4.7 4.7 8.6-9.6"/>
-</symbol></svg>
 <div id="smallScreen"><span data-i18n>TestCrafter geniş ekran için tasarlandı; en az 900 piksel önerilir.</span> <button id="smallClose" class="btn" data-i18n>Kapat</button></div>
 <header id="menubar">
-  <div class="logo"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span>Test<b>Crafter</b></span></div>
+  <div class="logo"><img class="mark" src="favicon.svg?v=1.2.0" alt=""><span>Test<b>Crafter</b></span></div>
   <nav id="menus"></nav>
   <div class="mb-right" id="docTitle"></div>
   <label class="lang" title="Dil / Language"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><select id="langSel" aria-label="Dil / Language"></select></label>
@@ -49,7 +48,7 @@
     <div id="viewport" data-tool="crop">
       <div id="welcome">
         <div class="wcard">
-          <svg class="mark wlogo" aria-hidden="true"><use href="#mark"/></svg>
+          <img class="wlogo" src="img/logo.webp" width="132" height="132" alt="">
           <h1>TestCrafter</h1>
           <p data-i18n>PDF'lerden soruları kırp, sırala, cevaplarını işaretle ve tek tıkla düzenli bir test oluştur.</p>
           <div class="resume" id="resume" hidden>
@@ -139,10 +138,10 @@
 
 <script src="vendor/pdfjs/pdf.min.js"></script>
 <script src="vendor/jspdf/jspdf.umd.min.js"></script>
-<script src="js/i18n.js?v=1.1.1"></script>
-<script src="js/core.js?v=1.1.1"></script>
-<script src="js/layout.js?v=1.1.1"></script>
-<script src="js/autosave.js?v=1.1.1"></script>
-<script src="js/ui.js?v=1.1.1"></script>
+<script src="js/i18n.js?v=1.2.0"></script>
+<script src="js/core.js?v=1.2.0"></script>
+<script src="js/layout.js?v=1.2.0"></script>
+<script src="js/autosave.js?v=1.2.0"></script>
+<script src="js/ui.js?v=1.2.0"></script>
 </body>
 </html>

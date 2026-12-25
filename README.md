@@ -1,3 +1,5 @@
+<img src="img/logo.png" width="128" alt="">
+
 # TestCrafter
 
 PDF'lerden soru kırpma ve test oluşturma aracı. Koyu temalı bir çalışma alanında soruları kırpar, sıralar, cevaplarını işaretler ve tek tıkla düzenli bir A4 test PDF'i oluşturursunuz.
@@ -72,5 +74,6 @@ js/autosave.js  Tarayıcıda otomatik kayıt (IndexedDB)
 js/core.js      Durum, PDF yükleme, kırpma, sayfa analizi, geçmiş
 js/layout.js    A4 test düzeni, çizim ve dışa aktarma
 js/ui.js        Menüler, araçlar, paneller, etkileşim
+img/            Logo (tools/logo.py ile üretilir)
 vendor/         PDF.js, jsPDF, Source Sans 3 ve lisansları; Lucide lisansı
 ```
