@@ -222,6 +222,7 @@ async function exportPdf(name, dpi, onProgress) {
 async function printTest(onProgress) {
   const imgs = await renderPagesForExport(200, onProgress);
   const f = document.createElement('iframe');
+  f.tabIndex = -1;
   f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
   document.body.appendChild(f);
   const d = f.contentDocument;
@@ -232,5 +233,6 @@ async function printTest(onProgress) {
   await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
   f.contentWindow.focus();
   f.contentWindow.print();
+  f.blur(); window.focus();   // odak gizli çerçevede kalırsa klavye kısayolları çalışmaz
   setTimeout(() => f.remove(), 60000);
 }
