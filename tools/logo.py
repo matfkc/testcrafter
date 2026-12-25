@@ -1,9 +1,10 @@
 """TestCrafter gravür arı logosunu üretir.
-Kullanım: pip install numpy opencv-python-headless && python3 tools/logo.py  ->  img/logo.png (1024 px)"""
+Kullanım: pip install numpy opencv-python-headless && python3 tools/logo.py  ->  img/logo.png, logo.webp, icon-*.png"""
 import numpy as np, cv2
 K=2.4; N=int(1000*K)           # 1000 birimlik tuval
 INK=(22,20,20); PAP=(222,238,245)   # BGR
-def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
+def make(coarse=1.0, seed=3, tile=(38,190,255), mini=False):
+    """mini: aynı arı, küçük boylar için — seyrek tarama, daha az ama güçlü bant, kalın kontur"""
     R=np.random.default_rng(seed)
     img=np.zeros((N,N,4),np.uint8)
     def poly(p,c): cv2.fillPoly(img,[np.round(np.asarray(p)*K*16).astype(np.int32)],(*c,255),cv2.LINE_AA,4)
@@ -33,7 +34,7 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
             a=np.c_[np.interp(i,j,top[:,0]),np.interp(i,j,top[:,1])]; b=np.c_[np.interp(i,j,bot[:,0]),np.interp(i,j,bot[:,1])]
             v=np.asarray(v)[:,None]; return a*(1-v)+b*v
         out_=np.r_[top,bot[::-1]]; poly(out_,PAP)
-        m=int(2600*dens*shade)   # ince tarama
+        m=int(2600*dens*shade*(.45 if mini else 1))   # ince tarama
         for _ in range(m):
             u=R.random()**1.15*.93+.03; v=R.random()
             dark=.10+.75*(1-u)**1.6+.28*v
@@ -43,7 +44,7 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
         for V in veins:
             V=np.array(V,float).reshape(-1,2); q=np.linspace(0,len(V)-1,40); k=np.arange(len(V))
             stroke(at(np.interp(q,k,V[:,0]),np.interp(q,k,V[:,1])),5.6*cs,INK,'none')
-        stroke(out_,6.5*cs,INK,'none'); stroke(top,11*cs,INK,'tip')
+        stroke(out_,(7 if mini else 6.5)*cs,INK,'none'); stroke(top,11*cs,INK,'tip')
     root=(500,372)
     # arka kanat çifti (uzak)
     t=bez(root,(455,230),(470,50),(590,30),(655,72)); b=bez(root,(560,330),(690,230),(715,110),(655,72))
@@ -76,15 +77,15 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
         s=np.clip(s,0,1); f=lambda A:np.interp(s,ss,A)
         w=f(wd); return np.stack([f(ax[:,0])+f(nx[:,0])*w*t,f(ax[:,1])+f(nx[:,1])*w*t],-1), np.arctan2(f(dx[:,1]),f(dx[:,0]))
     poly(np.r_[ab(ss,-1)[0],ab(ss,1)[0][::-1]],INK)
-    seg=np.array([0,.17,.34,.51,.67,.82,1.01])
+    seg=np.array([0,.25,.5,.74,1.01] if mini else [0,.17,.34,.51,.67,.82,1.01])
     bulge=lambda t:.045*(1-t*t)
     # açık bantlar: krem taban + enine/boyuna tarama
-    for i in range(6):
-        a,bb=seg[i],seg[i+1]; f0,f1=(.05,.43) if i<5 else (.05,.3)
+    for i in range(len(seg)-1):
+        a,bb=seg[i],seg[i+1]; f0,f1=(.05,.43) if i<len(seg)-2 else (.05,.3)
         tt=np.linspace(-.985,.985,50)
         e0=ab(a+(bb-a)*f0+bulge(tt),tt)[0]; e1=ab(a+(bb-a)*f1+bulge(tt),tt)[0]
         poly(np.r_[e0,e1[::-1]],PAP)
-        for _ in range(int(2300*dens)):     # bant içi gölge
+        for _ in range(int((900 if mini else 2300)*dens)):     # bant içi gölge
             t=R.uniform(-1,1); dark=np.clip(.10+.95*max(0,t)**1.3+.55*max(0,-t-.72)*3,0,1)
             if R.random()>dark: continue
             s=a+(bb-a)*R.uniform(f0-.02,f1)+bulge(t); p,an=ab(s,t)
@@ -92,7 +93,7 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
         for _ in range(int(430*dens)):      # bant kenarında tüy saçakları
             t=R.uniform(-1,1); s=a+(bb-a)*(f1-.05)+bulge(t); p,an=ab(s,t)
             hair(*p,an+R.normal(0,.16),R.uniform(10,24),2.3*cs,PAP if t<.62 or R.random()<.3 else INK)
-        for _ in range(int(420*dens)):      # koyu bantta parlama
+        for _ in range(int((0 if mini else 420)*dens)):      # koyu bantta parlama
             t=R.normal(-.38,.17); s=a+(bb-a)*R.uniform(f1+.1,.93)+bulge(t); p,an=ab(s,t)
             c=ab(s+np.linspace(-1,1,5)*0+bulge(t+np.linspace(-.05,.05,5))-bulge(t),t+np.linspace(-.05,.05,5)*R.uniform(.7,2))[0]
             stroke(c,1.9*cs,PAP)
@@ -109,7 +110,7 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
               (.3,.62,.45,.82,.6,.97),(.62,.6,.74,.8,.8,.95),(.7,.05,.74,.22)],1.15)
 
     # ---------- tüylü toraks
-    def fur(cx,cy,rx,ry,rot,n,flow,L,light=(-.45,-.75),bias=0.,over=1.0,w=3.0,ring=None):
+    def fur(cx,cy,rx,ry,rot,n,flow,L,light=(-.45,-.75),bias=(.22 if mini else 0.),over=1.0,w=3.0,ring=None):
         c,s=np.cos(rot),np.sin(rot); P=[]
         for _ in range(int(n*dens)):
             r=np.sqrt(R.random())*over; a=R.uniform(0,2*np.pi); P.append((r*np.cos(a),r*np.sin(a)))
@@ -140,7 +141,7 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
         stroke(p,w+5,INK,'none'); 
         for k in range(2,len(p)-1,2): stroke(np.array([p[k]+[-w*.28,-w*.28],p[k]+[w*.12,w*.1]]),3.2*cs,PAP,'none')
     antenna(path(((262,430),(268,370),(238,318)),((238,318),(190,262),(118,268))),12)
-    fur(262,535,92,122,.22,4200,lambda X,Y:np.arctan2(Y-560,X-150)+.15,18,bias=.0,w=2.3)
+    fur(262,535,92,122,.22,4200,lambda X,Y:np.arctan2(Y-560,X-150)+.15,18,w=2.3)
     antenna(path(((212,452),(190,400),(150,372)),((150,372),(90,352),(52,398))),14)
     # göz
     ec,er,eo=(282,520),(47,84),.25
@@ -166,6 +167,15 @@ def make(coarse=1.0, seed=3, tile=(38,190,255), out='bee.png'):
         for y in(r,N-r): cv2.circle(M,(x,y),r,255,-1,cv2.LINE_AA)
     rgb=np.array(tile,np.float32)/255*(1-A)+big[...,:3]*A
     res=np.dstack([rgb*255,M]).astype(np.uint8)
-    cv2.imwrite(out,cv2.resize(res,(1024,1024),interpolation=cv2.INTER_AREA))
+    return res
+def shrink(im,n):
+    """Alan ortalamasıyla küçült, küçük boylarda hafif keskinleştir"""
+    o=cv2.resize(im,(n,n),interpolation=cv2.INTER_AREA)
+    if n<200:
+        f=o[...,:3].astype(np.float32); f+=.6*(f-cv2.GaussianBlur(f,(0,0),.8)); o[...,:3]=np.clip(f,0,255)
+    return o
 if __name__ == '__main__':
-    make(out='img/logo.png')
+    big,small=make(),make(2.0,mini=True)
+    cv2.imwrite('img/logo.png',shrink(big,1024),[cv2.IMWRITE_PNG_COMPRESSION,9])
+    cv2.imwrite('img/logo.webp',shrink(big,384),[cv2.IMWRITE_WEBP_QUALITY,92])
+    for n in(32,48,96): cv2.imwrite(f'img/icon-{n}.png',shrink(small,n),[cv2.IMWRITE_PNG_COMPRESSION,9])
