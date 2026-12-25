@@ -54,10 +54,16 @@ function testLayout() {
   });
 
   if (st.answerKey && S.questions.length) {
-    const n = S.questions.length, rows = Math.ceil(n / 4);
-    const kh = 11 + rows * 7;
-    if ((st.keyNewCol && !atTop()) || y + kh > BOTTOM) nextCol();
-    pg.items.push({ type: 'key', x: cx[col][0], y: atTop() ? y : y + 2, w: cx[col][1] - cx[col][0], h: kh, rows });
+    const rows = Math.ceil(S.questions.length / 4);
+    if (st.keyNewCol && !atTop()) nextCol();
+    // Uzun anahtar sütunlara / sayfalara bölünür
+    for (let r = 0; r < rows;) {
+      const top = atTop() ? y : y + 2, cap = Math.floor((BOTTOM - top - 11) / 7);
+      if (cap < rows - r && !atTop()) { nextCol(); continue; }
+      const take = Math.min(cap, rows - r);
+      pg.items.push({ type: 'key', x: cx[col][0], y: top, w: cx[col][1] - cx[col][0], h: 11 + take * 7, rows: take, from: r * 4 });
+      if ((r += take) < rows) nextCol();
+    }
   }
   return pages;
 }
@@ -160,15 +166,15 @@ function drawTestPage(ctx, pg, idx, k, o = {}) {
 function drawKey(ctx, it) {
   const n = S.questions.length;
   ctx.font = font(FS, 1); ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('CEVAP ANAHTARI', it.x + it.w / 2, it.y + 4);
+  ctx.fillText(fitText(ctx, S.settings.keyTitle.trim() || tr('CEVAP ANAHTARI'), it.w), it.x + it.w / 2, it.y + 4);
   const ty = it.y + 9, th = it.rows * 7;
   ctx.strokeStyle = '#222'; ctx.lineWidth = 0.3;
   ctx.strokeRect(it.x, ty, it.w, th);
   const cw = it.w / 4;
   ctx.font = `600 3.5px "Courier New", "Liberation Mono", monospace`;
   ctx.textAlign = 'left';
-  for (let i = 0; i < n; i++) {
-    const r = Math.floor(i / 4), c = i % 4;
+  for (let i = it.from; i < Math.min(n, it.from + it.rows * 4); i++) {
+    const r = Math.floor((i - it.from) / 4), c = i % 4;
     const cx = it.x + c * cw, cy = ty + r * 7 + 3.6;
     const q = S.questions[i];
     ctx.fillStyle = '#111';
@@ -220,10 +226,10 @@ async function printTest(onProgress) {
   document.body.appendChild(f);
   const d = f.contentDocument;
   d.open();
-  d.write('<!DOCTYPE html><html><head><title>' + esc(S.settings.title) + '</title><style>@page{size:A4;margin:0}body{margin:0}img{width:210mm;height:297mm;display:block;page-break-after:always}</style></head><body>' +
+  d.write('<!DOCTYPE html><html><head><title>' + esc(S.settings.title) + '</title><style>@page{size:A4;margin:0}body{margin:0}img{width:210mm;height:297mm;display:block;page-break-after:always}img:last-child{page-break-after:auto}</style></head><body>' +
     imgs.map(s => '<img src="' + s + '">').join('') + '</body></html>');
   d.close();
-  await new Promise(r => setTimeout(r, 400));
+  await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
   f.contentWindow.focus();
   f.contentWindow.print();
   setTimeout(() => f.remove(), 60000);

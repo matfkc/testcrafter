@@ -9,13 +9,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r1 = v => Math.round(v * 10) / 10;
 
-if (window.pdfjsLib) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
+const PDFJS = new URL('vendor/pdfjs/', document.baseURI).href;
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
 
-const DEFAULT_SETTINGS = {
-  title: 'TRİGONOMETRİ TARAMA TESTİ',
-  subtitle: 'Kolay gelsin.',
+const defaultSettings = () => ({
+  title: tr('YENİ TEST'),
+  subtitle: tr('Kolay gelsin.'),
+  keyTitle: '',        // boşsa arayüz dilindeki "CEVAP ANAHTARI"
   accent: '#f5821f',
   cols: 2,
   perCol: 2,
@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS = {
   answerKey: true,
   keyNewCol: true,
   pageNums: true,
-};
+});
 
 const S = {
   docs: [],            // {id,name,pdf,bytes,pages:[{w,h}],text:{}}
@@ -37,7 +37,7 @@ const S = {
   ws: 'crop',
   zoom: 1,
   zoomL: 1,
-  settings: { ...DEFAULT_SETTINGS },
+  settings: defaultSettings(),
   opts: { autoTrim: true, hideNums: true, pad: 4, tol: 14 },
 };
 
@@ -48,17 +48,38 @@ const qIndex = id => S.questions.findIndex(q => q.id === id);
 const qNum = q => S.settings.startNum + S.questions.indexOf(q);
 
 /* ---------------- PDF ---------------- */
-async function loadPdf(bytes, name, id) {
-  const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+let askPassword = async () => null;   // (ad, yanlışMı) => parola | null
+
+async function parsePdf(bytes, name, id) {
+  // isEvalSupported:false — PDF.js 3.x'te kötü amaçlı yazı tipiyle kod çalıştırmayı engeller (CVE-2024-4367)
+  const task = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, standardFontDataUrl: PDFJS + 'standard_fonts/' });
+  let cancelled = false;
+  task.onPassword = async (give, reason) => {
+    const pw = await askPassword(name, reason === pdfjsLib.PasswordResponses.INCORRECT_PASSWORD);
+    if (pw === null) { cancelled = true; task.destroy(); } else give(pw);
+  };
+  let pdf;
+  try { pdf = await task.promise; }
+  catch (e) {
+    if (cancelled) throw new Error(tr('Parola girilmedi.'));
+    if (e.name === 'InvalidPDFException') throw new Error(tr('Dosya bozuk ya da geçerli bir PDF değil.'));
+    throw e;
+  }
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const p = await pdf.getPage(i);
     const v = p.getViewport({ scale: 1 });
     pages.push({ w: v.width, h: v.height });
   }
-  const doc = { id: id || uid('d'), name, pdf, bytes, pages, text: {} };
+  return { id: id || uid('d'), name, pdf, bytes, pages, text: {} };
+}
+async function loadPdf(bytes, name) {
+  const doc = await parsePdf(bytes, name);
   S.docs.push(doc);
   return doc;
+}
+function dropDocCaches(id) {
+  for (const c of [pcCache, anCache, imgCache]) for (const k of [...c.keys()]) if (k.startsWith(id + '|')) c.delete(k);
 }
 
 // Yüksek çözünürlüklü sayfa önbelleği (LRU)
@@ -97,6 +118,12 @@ async function getText(doc, n) {
   return (doc.text[n] = items);
 }
 
+const measureCtx = document.createElement('canvas').getContext('2d');
+function textRatio(part, whole) {
+  measureCtx.font = '20px Arial, sans-serif';
+  return measureCtx.measureText(part).width / (measureCtx.measureText(whole).width || 1);
+}
+
 // "12." / "12)" gibi soru numarası etiketleri
 async function numItems(doc, n) {
   const items = await getText(doc, n);
@@ -107,6 +134,9 @@ async function numItems(doc, n) {
     if (m) { out.push({ num: +m[1], x: it.x, y: it.y, w: it.w, h: it.h }); continue; }
     m = s.match(/^(\d{1,3})$/);
     const nx = items[i + 1];
+    // "12. Aşağıdakilerden…" — numara ile metin aynı parçadaysa numaranın genişliğini oranla
+    const joined = s.match(/^(\d{1,3})\s*[.)](?=\s+\S)/);
+    if (joined) { out.push({ num: +joined[1], x: it.x, y: it.y, w: it.w * textRatio(joined[0], s), h: it.h }); continue; }
     if (m && nx && /^[.)]/.test(nx.s.trim()) && Math.abs(nx.y - it.y) < 4 && nx.x - (it.x + it.w) < 4) {
       out.push({ num: +m[1], x: it.x, y: it.y, w: nx.x + nx.w - it.x, h: it.h });
     }
@@ -114,7 +144,7 @@ async function numItems(doc, n) {
   return out;
 }
 
-async function findNum(doc, n, r) {
+async function findNumItem(doc, n, r) {
   const nums = await numItems(doc, n);
   let best = null, bd = 1e9;
   for (const it of nums) {
@@ -123,8 +153,9 @@ async function findNum(doc, n, r) {
     const d = Math.abs(it.y - r.y) + Math.abs(it.x - r.x) * 0.5;
     if (d < bd) { bd = d; best = it; }
   }
-  return best ? best.num : null;
+  return best;
 }
+const findNum = async (doc, n, r) => (await findNumItem(doc, n, r))?.num ?? null;
 
 /* ---------------- Görüntü yardımcıları ---------------- */
 function contentBBox(c, th = 232) {
@@ -183,10 +214,28 @@ function ensureImg(q) {
   const sig = sigOf(q);
   if (imgCache.has(sig)) return Promise.resolve(imgCache.get(sig));
   if (imgPending.has(sig)) return imgPending.get(sig);
-  const pr = renderCrop(q).then(e => { imgCache.set(sig, e); imgPending.delete(sig); onImgReady(q); return e; })
+  const snap = { ...q };
+  const pr = limitRender(() => renderCrop(snap)).then(e => { imgCache.set(sig, e); imgPending.delete(sig); pruneImgs(); onImgReady(q); return e; })
     .catch(err => { imgPending.delete(sig); console.error(err); });
   imgPending.set(sig, pr);
   return pr;
+}
+
+// Aynı anda en çok 3 kırpma: büyük projelerde bellek şişmesini önler
+let rendering = 0;
+const renderQueue = [];
+async function limitRender(fn) {
+  if (rendering >= 3) await new Promise(r => renderQueue.push(r)); else rendering++;
+  try { return await fn(); }
+  finally { const next = renderQueue.shift(); if (next) next(); else rendering--; }
+}
+function pruneImgs() {
+  if (imgCache.size <= S.questions.length + 80) return;
+  const used = new Set(S.questions.map(sigOf));
+  for (const k of [...imgCache.keys()]) {
+    if (imgCache.size <= S.questions.length + 40) break;
+    if (!used.has(k)) imgCache.delete(k);
+  }
 }
 
 async function renderCrop(q) {
@@ -199,11 +248,10 @@ async function renderCrop(q) {
   ctx.drawImage(pc, q.x * RS, q.y * RS, q.w * RS, q.h * RS, 0, 0, c.width, c.height);
   for (const m of masksFor(q.docId, q.page, q)) ctx.fillRect((m.x - q.x) * RS, (m.y - q.y) * RS, m.w * RS, m.h * RS);
   if (S.opts.hideNums) {
-    const nums = await numItems(doc, q.page);
-    for (const it of nums) {
-      if (it.x >= q.x - 2 && it.x < q.x + q.w * 0.3 && it.y >= q.y - 4 && it.y < q.y + 40) {
-        ctx.fillRect((it.x - q.x - 1.5) * RS, (it.y - q.y - 2) * RS, (it.w + 3) * RS, (it.h + 4) * RS);
-      }
+    // Yalnızca sorunun kendi numarasını gizle; metindeki "2. Dünya Savaşı" gibi satırlara dokunma
+    const it = await findNumItem(doc, q.page, q);
+    if (it && it.x >= q.x - 2 && it.y >= q.y - 4) {
+      ctx.fillRect((it.x - q.x - 1.5) * RS, (it.y - q.y - 2) * RS, (it.w + 2) * RS, (it.h + 4) * RS);
     }
   }
   if (S.opts.autoTrim) {
@@ -274,6 +322,7 @@ async function analyze(doc, n) {
   }
   const an = { W, H, bin, bar, lab: {} };
   anCache.set(k, an);
+  while (anCache.size > 6) anCache.delete(anCache.keys().next().value);
   return an;
 }
 
@@ -318,6 +367,8 @@ function components(an, tol) {
   return (an.lab[tol] = { lab, comps });
 }
 
+const KEY_RE = /CEVAP\s*ANAHTAR|ANSWER\s*KEY/i;
+
 async function magicRect(doc, n, pt) {
   const an = await analyze(doc, n);
   const { lab, comps } = components(an, S.opts.tol);
@@ -347,12 +398,19 @@ async function detectRects(doc, n) {
     const words = await getText(doc, n);
     const inside = (it, c) => it.x >= c.x - 2 && it.x <= c.x + c.w && it.y >= c.y - 2 && it.y <= c.y + c.h;
     // Cevap anahtarı tablosu gibi çok sayıda numara içeren blokları ele
-    cands = cands.filter(c => nums.filter(it => inside(it, c)).length < 5 && !words.some(w => inside(w, c) && /CEVAP\s*ANAHTAR/i.test(w.s)));
-    cands = cands.map(c => {
-      const hit = nums.filter(it => it.y >= c.y - 14 && it.y <= c.y + 30 && it.x >= c.x - 80 && it.x <= c.x + c.w * 0.3)
-        .sort((a, b) => Math.abs(a.y - c.y) - Math.abs(b.y - c.y))[0];
-      return hit ? { ...c, srcNum: hit.num } : null;
+    cands = cands.filter(c => nums.filter(it => inside(it, c)).length < 5 && !words.some(w => inside(w, c) && KEY_RE.test(w.s)));
+    // "9. Sınıf Deneme" gibi başlıklar da numaraya benzer: sayfada ardışığı olan numarayı yeğle
+    const leading = c => nums.filter(it => it.y >= c.y - 14 && it.y <= c.y + 60 && it.x >= c.x - 80 && it.x <= c.x + c.w * 0.3)
+      .sort((a, b) => Math.abs(a.y - c.y) - Math.abs(b.y - c.y));
+    const pool = new Set(cands.flatMap(leading).map(it => it.num));
+    const numbered = cands.map(c => {
+      const hits = leading(c);
+      const hit = hits.find(it => pool.has(it.num + 1) || pool.has(it.num - 1)) || hits.find(it => it.y <= c.y + 30);
+      if (!hit) return null;
+      const cut = hit.y > c.y + 14 ? hit.y - 2 - c.y : 0;   // numaranın üstündeki başlığı dışarıda bırak
+      return { ...c, y: c.y + cut, h: c.h - cut, srcNum: hit.num };
     }).filter(Boolean);
+    if (numbered.length) cands = numbered;
   }
   const p = S.opts.pad;
   const out = cands.map(c => ({ ...clipRect({ x: c.x - p, y: c.y - p, w: c.w + p * 2, h: c.h + p * 2 }, P), srcNum: c.srcNum ?? null }));
@@ -393,21 +451,34 @@ async function addQuestion(doc, n, r, o = {}) {
 }
 
 /* ---------------- Cevap anahtarı okuma ---------------- */
+function parseKey(text) {
+  const pairs = seg => {
+    const m = {};
+    for (const x of seg.matchAll(/(?<!\d)(\d{1,3})\s*[.)\-–:]?\s*([A-E])(?![A-Za-zÇĞİÖŞÜçğıöşü])/g)) m[+x[1]] ??= x[2];
+    return m;
+  };
+  const segs = text.split(new RegExp(KEY_RE.source, 'gi')).slice(1).map(pairs);
+  // Başlık yoksa yalnızca art arda dizilmiş "1. A 2. C 3. B…" listesine güven
+  if (!segs.length) segs.push(pairs((text.match(/(?:\d{1,3}\s*[.)\-–:]?\s*[A-E]\s+){5,}/g) || []).join(' ')));
+  // En dolu bölüm önceliklidir; diğerleri yalnızca eksikleri tamamlar
+  segs.sort((a, b) => Object.keys(b).length - Object.keys(a).length);
+  return Object.assign({}, ...segs.reverse());
+}
 async function readAnswerKey() {
-  let text = '';
-  for (const doc of S.docs) for (let n = 0; n < doc.pages.length; n++) text += ' ' + (await getText(doc, n)).map(i => i.s).join(' ');
-  const at = text.search(/CEVAP\s*ANAHTARI/i);
-  const seg = at >= 0 ? text.slice(at) : text;
-  const map = {};
-  const re = /(\d{1,3})\s*[.)\-–]\s*([A-E])(?![A-Za-zÇĞİÖŞÜçğıöşü])/g;
-  let m;
-  while ((m = re.exec(seg))) map[+m[1]] = m[2];
-  let hits = 0;
-  S.questions.forEach((q, i) => {
-    const a = map[q.srcNum != null ? q.srcNum : i + 1];
-    if (a) { q.answer = a; hits++; }
-  });
-  return { found: Object.keys(map).length, hits };
+  let found = 0, hits = 0;
+  const allowed = LETTERS.slice(0, S.settings.choices);
+  // Her belgenin anahtarı yalnızca kendi sorularına uygulanır
+  for (const doc of S.docs) {
+    let text = '';
+    for (let n = 0; n < doc.pages.length; n++) text += ' ' + (await getText(doc, n)).map(i => i.s).join(' ');
+    const map = parseKey(text + ' ');
+    found += Object.keys(map).length;
+    S.questions.filter(q => q.docId === doc.id).forEach((q, i) => {
+      const a = map[q.srcNum ?? i + 1];
+      if (allowed.includes(a)) { q.answer = a; hits++; }
+    });
+  }
+  return { found, hits };
 }
 
 /* ---------------- Geçmiş (geri al / yinele) ---------------- */
@@ -420,12 +491,14 @@ function commit() {
   Hist.stack.push(s);
   if (Hist.stack.length > 150) Hist.stack.shift();
   Hist.i = Hist.stack.length - 1;
+  autosaveSoon();
 }
 function restoreSnap(s) {
   const o = JSON.parse(s);
   S.questions = o.q; S.masks = o.m; S.settings = o.s;
   S.questions.forEach(ensureImg);
   if (!qById(S.sel)) S.sel = null;
+  autosaveSoon();
 }
 const canUndo = () => Hist.i > 0;
 const canRedo = () => Hist.i < Hist.stack.length - 1;
@@ -443,22 +516,64 @@ function unb64(str) {
   for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   return u;
 }
-function projectJSON() {
-  return JSON.stringify({
-    app: 'TestCrafter', v: 1, settings: S.settings, opts: S.opts,
-    docs: S.docs.map(d => ({ id: d.id, name: d.name, data: b64(d.bytes) })),
-    questions: S.questions, masks: S.masks,
+const projectState = () => structuredClone({ settings: S.settings, opts: S.opts, questions: S.questions, masks: S.masks });
+const projectJSON = () => JSON.stringify({
+  app: 'TestCrafter', v: 1, ...projectState(),
+  docs: S.docs.map(d => ({ id: d.id, name: d.name, data: b64(d.bytes) })),
+});
+async function loadProject(json) {
+  let o;
+  try { o = JSON.parse(json); } catch { o = null; }
+  if (o?.app !== 'TestCrafter' || !Array.isArray(o.docs)) throw new Error(tr('Bu bir TestCrafter proje dosyası değil.'));
+  await applyProject(o, o.docs.map(d => ({ id: d.id, name: d.name, bytes: unb64(d.data) })));
+}
+
+/* Proje dosyaları dışarıdan gelebilir: arayüze HTML olarak giren her alan doğrulanır */
+const num = (v, a, b, def) => (v !== null && v !== '' && Number.isFinite(+v) ? clamp(+v, a, b) : def);
+const oneOf = (v, list, def) => (list.includes(v) ? v : def);
+function cleanSettings(o = {}) {
+  const d = defaultSettings(), str = (v, def) => (typeof v === 'string' ? v.slice(0, 300) : def), bool = (v, def) => (typeof v === 'boolean' ? v : def);
+  return {
+    title: str(o.title, d.title), subtitle: str(o.subtitle, d.subtitle), keyTitle: str(o.keyTitle, ''),
+    accent: /^#[0-9a-f]{6}$/i.test(o.accent) ? o.accent : d.accent,
+    cols: oneOf(o.cols, [1, 2], d.cols), perCol: oneOf(o.perCol, [0, 1, 2, 3], d.perCol), choices: oneOf(o.choices, [3, 4, 5], d.choices),
+    gap: num(o.gap, 0, 60, d.gap), startNum: Math.round(num(o.startNum, 1, 999, 1)),
+    answerKey: bool(o.answerKey, d.answerKey), keyNewCol: bool(o.keyNewCol, d.keyNewCol), pageNums: bool(o.pageNums, d.pageNums),
+  };
+}
+function cleanRects(list, docs, idMap, prefix) {
+  return (Array.isArray(list) ? list : []).flatMap(q => {
+    const doc = docs.find(d => d.id === idMap.get(q?.docId)), P = doc?.pages[q.page];
+    if (!P) return [];
+    const r = clipRect({ x: num(q.x, 0, P.w, 0), y: num(q.y, 0, P.h, 0), w: num(q.w, 1, P.w, 1), h: num(q.h, 1, P.h, 1) }, P);
+    if (r.w <= 0 || r.h <= 0) return [];
+    return [{ src: q, rect: { id: uid(prefix), docId: doc.id, page: +q.page, ...r } }];
   });
 }
-async function loadProject(json) {
-  const o = JSON.parse(json);
-  if (o.app !== 'TestCrafter') throw new Error('Bu bir TestCrafter proje dosyası değil.');
-  S.docs = []; pcCache.clear(); anCache.clear(); imgCache.clear();
-  for (const d of o.docs) await loadPdf(unb64(d.data), d.name, d.id);
-  S.settings = { ...DEFAULT_SETTINGS, ...o.settings };
-  S.opts = { ...S.opts, ...o.opts };
-  S.questions = o.questions || []; S.masks = o.masks || [];
-  S.active = S.docs[0]?.id || null; S.sel = null;
+async function applyProject(o, files) {
+  // Önce her şeyi aç; hata olursa mevcut çalışma bozulmaz
+  const docs = [], idMap = new Map();
+  for (const f of files) {
+    const id = /^d[a-z0-9]{1,12}$/.test(f.id) && !docs.some(d => d.id === f.id) ? f.id : uid('d');
+    idMap.set(f.id, id);
+    docs.push(await parsePdf(f.bytes, String(f.name || 'PDF'), id));
+  }
+  resetState();
+  S.docs = docs;
+  S.settings = cleanSettings(o.settings);
+  const p = o.opts || {};
+  S.opts = { autoTrim: p.autoTrim !== false, hideNums: p.hideNums !== false, pad: num(p.pad, 0, 30, 4), tol: num(p.tol, 4, 40, 14) };
+  S.questions = cleanRects(o.questions, docs, idMap, 'q').map(({ src, rect }) => ({
+    ...rect, answer: oneOf(src.answer, LETTERS.slice(0, S.settings.choices), ''), scale: num(src.scale, 0.4, 1.5, 1),
+    brk: oneOf(src.brk, ['col', 'page'], ''), srcNum: Number.isInteger(src.srcNum) ? src.srcNum : null,
+  }));
+  S.masks = cleanRects(o.masks, docs, idMap, 'm').map(m => m.rect);
+  S.active = docs[0]?.id || null;
   Hist.stack = []; Hist.i = -1; commit();
   S.questions.forEach(ensureImg);
+}
+function resetState() {
+  pcCache.clear(); anCache.clear(); imgCache.clear();
+  Object.assign(S, { docs: [], active: null, questions: [], masks: [], sel: null, settings: defaultSettings() });
+  Hist.stack = []; Hist.i = -1;
 }

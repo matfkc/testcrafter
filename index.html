@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<!-- Dışarıya bağlantı yok: PDF'lerin tarayıcıdan çıkmadığını tarayıcı da garanti eder -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TestCrafter — PDF'ten soru kırpma ve test oluşturma</title>
 <meta name="description" content="PDF'lerden soruları kırpın, sıralayın, cevaplarını işaretleyin ve tek tıkla düzenli bir A4 test PDF'i oluşturun. Tamamen tarayıcıda çalışır, dosyalarınız hiçbir yere yüklenmez.">
@@ -11,28 +13,32 @@
 <meta property="og:description" content="PDF'ten soru kırpma ve test oluşturma aracı. Tamamen tarayıcıda çalışır.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=1.0.0">
+<link rel="stylesheet" href="css/app.css?v=1.1.0">
 </head>
 <body>
 <noscript><div style="padding:40px;text-align:center;color:#ddd">TestCrafter'ı kullanmak için JavaScript'i etkinleştirin.</div></noscript>
-<div id="smallScreen">TestCrafter masaüstü için tasarlandı. En iyi deneyim için en az 900 piksel genişliğinde bir ekran kullanın.</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64">
+  <path class="m-fr" d="M8 39V17a9 9 0 0 1 9-9h22M56 25v22a9 9 0 0 1-9 9H25"/><circle class="m-dot" cx="32" cy="32" r="14.5"/><path class="m-ck" d="m25.5 32.5 4.7 4.7 8.6-9.6"/>
+</symbol></svg>
+<div id="smallScreen"><span data-i18n>TestCrafter geniş ekran için tasarlandı; en az 900 piksel önerilir.</span> <button id="smallClose" class="btn" data-i18n>Kapat</button></div>
 <header id="menubar">
-  <div class="logo" title="TestCrafter">Tc</div>
+  <div class="logo"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span>Test<b>Crafter</b></span></div>
   <nav id="menus"></nav>
-  <div class="mb-right" id="docTitle">TestCrafter</div>
+  <div class="mb-right" id="docTitle"></div>
+  <label class="lang" title="Dil / Language"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.5 2 3.5 4.3 3.5 7s-1 5-3.5 7c-2.5-2-3.5-4.3-3.5-7s1-5 3.5-7"/></svg><select id="langSel" aria-label="Dil / Language"></select></label>
 </header>
 
 <div id="optbar">
   <div id="toolIcon" class="tool on"></div>
   <div id="opts"></div>
   <div class="spacer"></div>
-  <div class="seg" id="wsSwitch" title="Çalışma alanı">
-    <button data-ws="crop">Kırp</button><button data-ws="layout">Düzen</button>
+  <button class="ib" id="btnUndo" title="Geri Al (Ctrl+Z)" data-i18n-title><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H8"/></svg></button>
+  <button class="ib" id="btnRedo" title="Yinele (Ctrl+Shift+Z)" data-i18n-title><svg viewBox="0 0 20 20"><path d="m13 4 3.5 3.5L13 11m3-3.5H8.5a4.25 4.25 0 0 0 0 8.5H12"/></svg></button>
+  <button class="ib" id="btnPanels" title="Panelleri göster/gizle (F4)" data-i18n-title><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12.5 4v12"/></svg></button>
+  <div class="seg" id="wsSwitch" title="Çalışma alanı (F1 / F2)" data-i18n-title>
+    <button data-ws="crop" data-i18n>Kırp</button><button data-ws="layout" data-i18n>Düzen</button>
   </div>
-  <button class="btn primary" id="btnExport">Dışa Aktar</button>
+  <button class="btn primary" id="btnExport" data-i18n>Dışa Aktar</button>
 </div>
 
 <main id="main">
@@ -43,66 +49,72 @@
     <div id="viewport" data-tool="crop">
       <div id="welcome">
         <div class="wcard">
-          <div class="wlogo">Tc</div>
+          <svg class="mark wlogo" aria-hidden="true"><use href="#mark"/></svg>
           <h1>TestCrafter</h1>
-          <p>PDF'lerden soruları kırp, sırala, cevaplarını işaretle ve tek tıkla düzenli bir test oluştur.</p>
+          <p data-i18n>PDF'lerden soruları kırp, sırala, cevaplarını işaretle ve tek tıkla düzenli bir test oluştur.</p>
+          <div class="resume" id="resume" hidden>
+            <div><b data-i18n>Kaldığınız yerden devam edin</b><small id="resumeInfo"></small></div>
+            <button class="btn primary" id="btnResume" data-i18n>Devam Et</button>
+            <button class="btn ghost" id="btnForget" title="Kayıtlı oturumu bu tarayıcıdan sil" data-i18n-title data-i18n>Sil</button>
+          </div>
           <div class="drop" id="drop">
             <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            <b>PDF dosyasını buraya sürükleyin</b>
-            <span>ya da</span>
-            <button class="btn primary" id="btnOpen">PDF Aç…</button>
+            <b data-i18n>PDF dosyasını buraya sürükleyin</b>
+            <span data-i18n>ya da</span>
+            <button class="btn primary" id="btnOpen" data-i18n>PDF Aç…</button>
           </div>
           <ol class="steps">
-            <li><b>Kırp</b> — Soru Kırp aracıyla (M) soruyu çerçeveleyin ya da Sihirli Seçim (W) ile tıklayın.</li>
-            <li><b>Düzenle</b> — Sorular panelinde sürükleyerek sıralayın, 1–5 tuşlarıyla cevabı işaretleyin.</li>
-            <li><b>Oluştur</b> — Düzen çalışma alanında testi görün, PDF olarak dışa aktarın.</li>
+            <li data-i18n><b>Kırp</b> — Soru Kırp aracıyla (M) soruyu çerçeveleyin ya da Sihirli Seçim (W) ile tıklayın.</li>
+            <li data-i18n><b>Düzenle</b> — Sorular panelinde sürükleyerek sıralayın, 1–5 tuşlarıyla cevabı işaretleyin.</li>
+            <li data-i18n><b>Oluştur</b> — Düzen çalışma alanında testi görün, PDF olarak dışa aktarın.</li>
           </ol>
-          <button class="btn ghost" id="btnOpenProj">Kayıtlı projeyi aç…</button>
+          <button class="btn ghost" id="btnOpenProj" data-i18n>Kayıtlı projeyi aç…</button>
         </div>
       </div>
       <div id="pagesCrop" class="pages"></div>
       <div id="pagesLayout" class="pages"></div>
       <div id="emptyLayout" class="empty" hidden>
-        <b>Testte henüz soru yok</b>
-        <span>Kırp çalışma alanına dönüp soruları seçin.</span>
+        <b data-i18n>Testte henüz soru yok</b>
+        <span data-i18n>Kırp çalışma alanına dönüp soruları seçin.</span>
       </div>
     </div>
   </section>
 
   <aside id="dock">
     <div class="pgroup">
-      <div class="ptabs"><button data-p="qlist" class="on">Sorular</button><button data-p="thumbs">Sayfalar</button></div>
+      <div class="ptabs"><button data-p="qlist" class="on" data-i18n>Sorular</button><button data-p="thumbs" data-i18n>Sayfalar</button></div>
       <div class="pbody on" id="p-qlist">
         <div id="qlist"></div>
         <div class="pfoot">
-          <span id="qcount">0 soru</span>
+          <span id="qcount"></span>
           <span class="spacer"></span>
-          <button class="ib" id="qSort" title="Kaynak sırasına göre diz"><svg viewBox="0 0 20 20"><path d="M6 4v12m0 0-3-3m3 3 3-3M14 16V4m0 0-3 3m3-3 3 3"/></svg></button>
-          <button class="ib" id="qShuffle" title="Soruları karıştır"><svg viewBox="0 0 20 20"><path d="M3 6h3c4 0 4 8 8 8h3m0 0-2-2m2 2-2 2M3 14h3c1.5 0 2.4-1.1 3.2-2.5M17 6h-3c-1.5 0-2.4 1.1-3.2 2.5M17 6l-2-2m2 2-2 2"/></svg></button>
-          <button class="ib" id="qKey" title="Cevap anahtarını PDF'ten oku"><svg viewBox="0 0 20 20"><circle cx="7" cy="10" r="3.5"/><path d="M10.5 10H17m-2 0v3m-2.5-3v2"/></svg></button>
-          <button class="ib" id="qDel" title="Seçili soruyu sil (Del)"><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2m-6 0 .8 10h6.4L14 6"/></svg></button>
+          <button class="ib" id="qSort" title="Kaynak sırasına göre diz" data-i18n-title><svg viewBox="0 0 20 20"><path d="M6 4v12m0 0-3-3m3 3 3-3M14 16V4m0 0-3 3m3-3 3 3"/></svg></button>
+          <button class="ib" id="qShuffle" title="Soruları karıştır" data-i18n-title><svg viewBox="0 0 20 20"><path d="M3 6h3c4 0 4 8 8 8h3m0 0-2-2m2 2-2 2M3 14h3c1.5 0 2.4-1.1 3.2-2.5M17 6h-3c-1.5 0-2.4 1.1-3.2 2.5M17 6l-2-2m2 2-2 2"/></svg></button>
+          <button class="ib" id="qKey" title="Cevap anahtarını PDF'ten oku" data-i18n-title><svg viewBox="0 0 20 20"><circle cx="7" cy="10" r="3.5"/><path d="M10.5 10H17m-2 0v3m-2.5-3v2"/></svg></button>
+          <button class="ib" id="qDel" title="Seçili soruyu sil (Del)" data-i18n-title><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2m-6 0 .8 10h6.4L14 6"/></svg></button>
         </div>
       </div>
       <div class="pbody" id="p-thumbs"><div id="thumbs"></div></div>
     </div>
     <div class="pgroup">
-      <div class="ptabs"><button data-p="props" class="on">Özellikler</button><button data-p="settings">Test Ayarları</button></div>
+      <div class="ptabs"><button data-p="props" class="on" data-i18n>Özellikler</button><button data-p="settings" data-i18n>Test Ayarları</button></div>
       <div class="pbody on" id="p-props"><div id="props"></div></div>
       <div class="pbody" id="p-settings">
         <div class="form">
-          <label class="row col"><span>Başlık</span><input type="text" id="setTitle"></label>
-          <label class="row col"><span>Alt başlık (ilk sayfa)</span><input type="text" id="setSub"></label>
-          <div class="row col"><span>Vurgu rengi</span>
+          <label class="row col"><span data-i18n>Başlık</span><input type="text" id="setTitle"></label>
+          <label class="row col"><span data-i18n>Alt başlık (ilk sayfa)</span><input type="text" id="setSub"></label>
+          <div class="row col"><span data-i18n>Vurgu rengi</span>
             <div class="swatches" id="setSw"></div>
           </div>
-          <div class="row"><span>Sütun</span><div class="seg" id="setCols"><button data-v="1">1</button><button data-v="2">2</button></div></div>
-          <div class="row"><span>Sütun başına soru</span><div class="seg" id="setPer"><button data-v="0">Oto</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
-          <label class="row"><span>Soru aralığı (mm)</span><input type="number" id="setGap" min="0" max="60" step="1"></label>
-          <label class="row"><span>İlk soru numarası</span><input type="number" id="setStart" min="1" max="999" step="1"></label>
-          <div class="row"><span>Şık sayısı</span><div class="seg" id="setCh"><button data-v="4">A–D</button><button data-v="5">A–E</button></div></div>
-          <label class="row chk"><input type="checkbox" id="setKey"><span>Cevap anahtarı ekle</span></label>
-          <label class="row chk sub"><input type="checkbox" id="setKeyCol"><span>Anahtarı yeni sütunda başlat</span></label>
-          <label class="row chk"><input type="checkbox" id="setNums"><span>Sayfa numaraları</span></label>
+          <div class="row"><span data-i18n>Sütun</span><div class="seg" id="setCols"><button data-v="1">1</button><button data-v="2">2</button></div></div>
+          <div class="row"><span data-i18n>Sütun başına soru</span><div class="seg" id="setPer"><button data-v="0" data-i18n>Oto</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div></div>
+          <label class="row"><span data-i18n>Soru aralığı (mm)</span><input type="number" id="setGap" min="0" max="60" step="1"></label>
+          <label class="row"><span data-i18n>İlk soru numarası</span><input type="number" id="setStart" min="1" max="999" step="1"></label>
+          <div class="row"><span data-i18n>Şık sayısı</span><div class="seg" id="setCh"><button data-v="3">A–C</button><button data-v="4">A–D</button><button data-v="5">A–E</button></div></div>
+          <label class="row chk"><input type="checkbox" id="setKey"><span data-i18n>Cevap anahtarı ekle</span></label>
+          <label class="row chk sub"><input type="checkbox" id="setKeyCol"><span data-i18n>Anahtarı yeni sütunda başlat</span></label>
+          <label class="row col sub"><span data-i18n>Anahtar başlığı</span><input type="text" id="setKeyT"></label>
+          <label class="row chk"><input type="checkbox" id="setNums"><span data-i18n>Sayfa numaraları</span></label>
         </div>
       </div>
     </div>
@@ -110,24 +122,27 @@
 </main>
 
 <footer id="status">
-  <span id="stMsg">Hazır</span>
+  <span id="stMsg" role="status" aria-live="polite"></span>
   <span class="spacer"></span>
+  <span id="stSave"></span>
   <span id="stPos"></span>
-  <span id="stPage"></span>
   <span id="stCount"></span>
-  <span id="stZoom">100%</span>
+  <span class="nav" id="pgNav"><button id="pgPrev" title="Önceki sayfa (PgUp)" data-i18n-title>‹</button><input id="pgIn" type="number" min="1" title="Sayfaya git" data-i18n-title><span id="pgTotal"></span><button id="pgNext" title="Sonraki sayfa (PgDn)" data-i18n-title>›</button></span>
+  <span class="nav"><button id="zOut" title="Uzaklaştır" data-i18n-title>−</button><button id="stZoom" title="Ekrana Sığdır" data-i18n-title>%100</button><button id="zIn" title="Yakınlaştır" data-i18n-title>+</button></span>
 </footer>
 
 <div id="menuLayer"></div>
-<div id="modalWrap" hidden><div id="modal"></div></div>
+<div id="modalWrap" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" accept="application/pdf,.pdf" multiple hidden>
 <input type="file" id="projIn" accept=".json,.tcraft,application/json" hidden>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="js/core.js?v=1.0.0"></script>
-<script src="js/layout.js?v=1.0.0"></script>
-<script src="js/ui.js?v=1.0.0"></script>
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="vendor/jspdf/jspdf.umd.min.js"></script>
+<script src="js/i18n.js?v=1.1.0"></script>
+<script src="js/core.js?v=1.1.0"></script>
+<script src="js/layout.js?v=1.1.0"></script>
+<script src="js/autosave.js?v=1.1.0"></script>
+<script src="js/ui.js?v=1.1.0"></script>
 </body>
 </html>
