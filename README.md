@@ -54,6 +54,7 @@ Ardından `http://localhost:8000` adresini açın.
 ## Teknik notlar
 
 - PDF görüntüleme: [PDF.js](https://mozilla.github.io/pdf.js/) 3.11.174, PDF oluşturma: [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (`vendor/` altında).
+- Simgeler: [Lucide](https://lucide.dev) (ISC), SVG olarak kodun içinde.
 - Test sayfaları tuvale çizilip PDF'e görüntü olarak eklenir; böylece Türkçe karakterler her yazı tipinde doğru çıkar.
 - Otomatik algılama, PDF'in metin katmanındaki "1." gibi soru numaralarından yararlanır. Taranmış (görüntü) PDF'lerde içerik bloklarını aday olarak sunar.
 
@@ -71,5 +72,5 @@ js/autosave.js  Tarayıcıda otomatik kayıt (IndexedDB)
 js/core.js      Durum, PDF yükleme, kırpma, sayfa analizi, geçmiş
 js/layout.js    A4 test düzeni, çizim ve dışa aktarma
 js/ui.js        Menüler, araçlar, paneller, etkileşim
-vendor/         PDF.js, jsPDF, Source Sans 3 ve lisansları
+vendor/         PDF.js, jsPDF, Source Sans 3 ve lisansları; Lucide lisansı
 ```

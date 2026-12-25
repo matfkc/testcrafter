@@ -7,14 +7,15 @@ const CSS_PT = 96 / 72, CSS_MM = 96 / 25.4;
 const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
 
 /* ---------------- Simgeler ---------------- */
-const IC = {
-  select: '<svg viewBox="0 0 20 20"><path d="M5 3l10 6.2-4.6 1.1L13 16l-2 1-2.6-5.6L5 14.5z"/></svg>',
-  crop: '<svg viewBox="0 0 20 20"><path d="M6 2v12h12M2 6h12v12"/></svg>',
-  magic: '<svg viewBox="0 0 20 20"><path d="M3 17l9-9m-1.5-1.5 3 3M14 2.5v2.5m-1.25-1.25h2.5M17 6.5v2m-1-1h2M9 2v2m-1-1h2"/></svg>',
-  erase: '<svg viewBox="0 0 20 20"><path d="M8.5 16.5 3.6 11.6a1.4 1.4 0 0 1 0-2L10.2 3a1.4 1.4 0 0 1 2 0l4.8 4.8a1.4 1.4 0 0 1 0 2l-6.7 6.7M8.5 16.5H17M6 9l5 5"/></svg>',
-  hand: '<svg viewBox="0 0 20 20"><path d="M7 10V4.5a1.2 1.2 0 0 1 2.4 0V9m0-5.5a1.2 1.2 0 0 1 2.4 0V9m0-4a1.2 1.2 0 0 1 2.4 0v4.5m0-2.5a1.2 1.2 0 0 1 2.4 0V12a6 6 0 0 1-6 6h-.4a6 6 0 0 1-4.6-2.3L3 12.6a1.3 1.3 0 0 1 2-1.6L7 13"/></svg>',
-  zoom: '<svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.5 12.5 17 17M6.5 8.5h4m-2-2v4"/></svg>',
-  layout: '<svg viewBox="0 0 20 20"><rect x="4" y="2.5" width="12" height="15" rx="1"/><path d="M10 6v9M6.5 6h1.5m4 0h1.5M6.5 9h1.5m4 0h1.5"/></svg>',
+const IC = {   // Lucide (ISC) — vendor/lucide/LICENSE
+  select: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z"/></svg>',
+  crop: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>',
+  magic: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg>',
+  erase: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg>',
+  hand: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>',
+  zoom: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg>',
+  layout: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>',
+  close: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
 };
 const TOOLS = [
   { id: 'select', key: 'v', name: 'Seçim / Taşı', crop: 1 },
@@ -270,7 +271,7 @@ $('opts').addEventListener('change', e => {
 /* ---------------- Sekmeler ---------------- */
 function renderTabs() {
   $('tabs').innerHTML = S.docs.map(d =>
-    `<div class="tab ${S.ws === 'crop' && S.active === d.id ? 'on' : ''}" data-doc="${d.id}" title="${esc(d.name)}">${esc(d.name)} <span class="x" data-close="${d.id}" title="${tr('Kapat')}">×</span></div>`).join('') +
+    `<div class="tab ${S.ws === 'crop' && S.active === d.id ? 'on' : ''}" data-doc="${d.id}" title="${esc(d.name)}">${esc(d.name)} <span class="x" data-close="${d.id}" title="${tr('Kapat')}">${IC.close}</span></div>`).join('') +
     `<div class="tab lay ${S.ws === 'layout' ? 'on' : ''}" data-lay="1">${IC.layout}${tr('Test düzeni')}${S.questions.length && S._pages ? ' · ' + nPages(S._pages.length) : ''}</div>`;
   document.querySelectorAll('#wsSwitch button').forEach(b => b.classList.toggle('on', b.dataset.ws === S.ws));
   $('docTitle').textContent = S.ws === 'layout' ? tr('Test düzeni') + ' — ' + (S.settings.title || tr('Adsız')) : (activeDoc()?.name || '');

@@ -13,7 +13,7 @@
 <meta property="og:description" content="PDF'ten soru kırpma ve test oluşturma aracı. Tamamen tarayıcıda çalışır.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=1.1.0">
+<link rel="stylesheet" href="css/app.css?v=1.1.1">
 </head>
 <body>
 <noscript><div style="padding:40px;text-align:center;color:#ddd">TestCrafter'ı kullanmak için JavaScript'i etkinleştirin.</div></noscript>
@@ -25,16 +25,16 @@
   <div class="logo"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span>Test<b>Crafter</b></span></div>
   <nav id="menus"></nav>
   <div class="mb-right" id="docTitle"></div>
-  <label class="lang" title="Dil / Language"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.5 2 3.5 4.3 3.5 7s-1 5-3.5 7c-2.5-2-3.5-4.3-3.5-7s1-5 3.5-7"/></svg><select id="langSel" aria-label="Dil / Language"></select></label>
+  <label class="lang" title="Dil / Language"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><select id="langSel" aria-label="Dil / Language"></select></label>
 </header>
 
 <div id="optbar">
   <div id="toolIcon" class="tool on"></div>
   <div id="opts"></div>
   <div class="spacer"></div>
-  <button class="ib" id="btnUndo" title="Geri Al (Ctrl+Z)" data-i18n-title><svg viewBox="0 0 20 20"><path d="M7 4 3.5 7.5 7 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H8"/></svg></button>
-  <button class="ib" id="btnRedo" title="Yinele (Ctrl+Shift+Z)" data-i18n-title><svg viewBox="0 0 20 20"><path d="m13 4 3.5 3.5L13 11m3-3.5H8.5a4.25 4.25 0 0 0 0 8.5H12"/></svg></button>
-  <button class="ib" id="btnPanels" title="Panelleri göster/gizle (F4)" data-i18n-title><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12.5 4v12"/></svg></button>
+  <button class="ib" id="btnUndo" title="Geri Al (Ctrl+Z)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+  <button class="ib" id="btnRedo" title="Yinele (Ctrl+Shift+Z)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+  <button class="ib" id="btnPanels" title="Panelleri göster/gizle (F4)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
   <div class="seg" id="wsSwitch" title="Çalışma alanı (F1 / F2)" data-i18n-title>
     <button data-ws="crop" data-i18n>Kırp</button><button data-ws="layout" data-i18n>Düzen</button>
   </div>
@@ -58,7 +58,7 @@
             <button class="btn ghost" id="btnForget" title="Kayıtlı oturumu bu tarayıcıdan sil" data-i18n-title data-i18n>Sil</button>
           </div>
           <div class="drop" id="drop">
-            <svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
             <b data-i18n>PDF dosyasını buraya sürükleyin</b>
             <span data-i18n>ya da</span>
             <button class="btn primary" id="btnOpen" data-i18n>PDF Aç…</button>
@@ -88,10 +88,10 @@
         <div class="pfoot">
           <span id="qcount"></span>
           <span class="spacer"></span>
-          <button class="ib" id="qSort" title="Kaynak sırasına göre diz" data-i18n-title><svg viewBox="0 0 20 20"><path d="M6 4v12m0 0-3-3m3 3 3-3M14 16V4m0 0-3 3m3-3 3 3"/></svg></button>
-          <button class="ib" id="qShuffle" title="Soruları karıştır" data-i18n-title><svg viewBox="0 0 20 20"><path d="M3 6h3c4 0 4 8 8 8h3m0 0-2-2m2 2-2 2M3 14h3c1.5 0 2.4-1.1 3.2-2.5M17 6h-3c-1.5 0-2.4 1.1-3.2 2.5M17 6l-2-2m2 2-2 2"/></svg></button>
-          <button class="ib" id="qKey" title="Cevap anahtarını PDF'ten oku" data-i18n-title><svg viewBox="0 0 20 20"><circle cx="7" cy="10" r="3.5"/><path d="M10.5 10H17m-2 0v3m-2.5-3v2"/></svg></button>
-          <button class="ib" id="qDel" title="Seçili soruyu sil (Del)" data-i18n-title><svg viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2m-6 0 .8 10h6.4L14 6"/></svg></button>
+          <button class="ib" id="qSort" title="Kaynak sırasına göre diz" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg></button>
+          <button class="ib" id="qShuffle" title="Soruları karıştır" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg></button>
+          <button class="ib" id="qKey" title="Cevap anahtarını PDF'ten oku" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></button>
+          <button class="ib" id="qDel" title="Seçili soruyu sil (Del)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
         </div>
       </div>
       <div class="pbody" id="p-thumbs"><div id="thumbs"></div></div>
@@ -127,8 +127,8 @@
   <span id="stSave"></span>
   <span id="stPos"></span>
   <span id="stCount"></span>
-  <span class="nav" id="pgNav"><button id="pgPrev" title="Önceki sayfa (PgUp)" data-i18n-title>‹</button><input id="pgIn" type="number" min="1" title="Sayfaya git" data-i18n-title><span id="pgTotal"></span><button id="pgNext" title="Sonraki sayfa (PgDn)" data-i18n-title>›</button></span>
-  <span class="nav"><button id="zOut" title="Uzaklaştır" data-i18n-title>−</button><button id="stZoom" title="Ekrana Sığdır" data-i18n-title>%100</button><button id="zIn" title="Yakınlaştır" data-i18n-title>+</button></span>
+  <span class="nav" id="pgNav"><button id="pgPrev" title="Önceki sayfa (PgUp)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><input id="pgIn" type="number" min="1" title="Sayfaya git" data-i18n-title><span id="pgTotal"></span><button id="pgNext" title="Sonraki sayfa (PgDn)" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></span>
+  <span class="nav"><button id="zOut" title="Uzaklaştır" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="stZoom" title="Ekrana Sığdır" data-i18n-title>%100</button><button id="zIn" title="Yakınlaştır" data-i18n-title><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></span>
 </footer>
 
 <div id="menuLayer"></div>
@@ -139,10 +139,10 @@
 
 <script src="vendor/pdfjs/pdf.min.js"></script>
 <script src="vendor/jspdf/jspdf.umd.min.js"></script>
-<script src="js/i18n.js?v=1.1.0"></script>
-<script src="js/core.js?v=1.1.0"></script>
-<script src="js/layout.js?v=1.1.0"></script>
-<script src="js/autosave.js?v=1.1.0"></script>
-<script src="js/ui.js?v=1.1.0"></script>
+<script src="js/i18n.js?v=1.1.1"></script>
+<script src="js/core.js?v=1.1.1"></script>
+<script src="js/layout.js?v=1.1.1"></script>
+<script src="js/autosave.js?v=1.1.1"></script>
+<script src="js/ui.js?v=1.1.1"></script>
 </body>
 </html>
